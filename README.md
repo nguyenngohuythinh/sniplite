@@ -31,7 +31,7 @@
 - **Text recognition**: read the text in a capture, tables included; an optional module that runs entirely on your computer
 - **Long screenshots**: scroll a page and it is stitched together as you go
 - **Clean**: no ads, open source, no logs, no data collected
-- **Multilingual**: 8 languages, following Windows unless you pick one
+- **Multilingual**: 9 languages (including Vietnamese), following Windows unless you pick one
 
 ## Download
 
@@ -113,7 +113,9 @@ It needs no administrator rights and does not touch the registry. Changing a set
 
 **How do I change the language?**
 
-sniplite follows the language of Windows. To use another, open Settings from the tray icon and pick it under Language.
+sniplite follows the language of Windows. To use another, open Settings from the tray icon and pick it under Language. Choose **Tiếng Việt** for Vietnamese, or set `lang=vi` in the `[sniplite]` section of `sniplite.ini`.
+
+**Lưu ý cho bản Việt hóa:** chức năng cập nhật gốc có thể thay thế bản tùy chỉnh bằng bản phát hành upstream chưa có tiếng Việt. Nên tắt tự động kiểm tra cập nhật nếu dùng bản fork.
 
 **How do I update?**
 

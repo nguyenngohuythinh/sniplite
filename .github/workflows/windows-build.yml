@@ -1,0 +1,62 @@
+name: Windows build and localization smoke test
+on:
+  push:
+    branches: [feat/vietnamese-localization]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64
+          install: mingw-w64-x86_64-gcc mingw-w64-x86_64-binutils
+      - name: Build Windows x64 binaries
+        shell: msys2 {0}
+        run: |
+          gcc --version
+          MSYS2_ARG_CONV_EXCL='*' cmd.exe /d /c build.bat
+      - name: Check binaries and translated CLI
+        shell: pwsh
+        run: |
+          @'
+          import pathlib, struct, subprocess
+          root = pathlib.Path("build").resolve()
+          for name in ("sniplite.exe", "sniplite.com", "sniplite_win_setup_amd64.exe"):
+              data = (root / name).read_bytes()
+              assert data[:2] == b"MZ", name
+              offset = struct.unpack_from("<I", data, 0x3c)[0]
+              assert data[offset:offset+4] == b"PE\x00\x00", name
+              assert struct.unpack_from("<H", data, offset+4)[0] == 0x8664, name
+              print(name, len(data), "bytes, x64 PE OK")
+          ini = root / "sniplite.ini"
+          try:
+              for lang in ("zh-CN", "zh-TW", "en", "ja", "ko", "fr", "de", "es", "vi"):
+                  ini.write_text("[sniplite]\nlang=" + lang + "\n", encoding="ascii")
+                  result = subprocess.run([str(root / "sniplite.com"), "help"], capture_output=True, timeout=15, check=True)
+                  out = result.stdout.decode("utf-8")
+                  assert "sniplite capture" in out, lang
+                  if lang == "vi":
+                      assert "c\u00f4ng c\u1ee5 ch\u1ee5p m\u00e0n h\u00ecnh nhanh, nh\u1eb9" in out
+                      assert "M\u1eb9o:" in out
+                  if lang == "en":
+                      assert "fast, light screenshots" in out
+                  print(lang, "CLI help OK")
+          finally:
+              ini.unlink(missing_ok=True)
+          '@ | Set-Content -Encoding utf8 ci_smoke.py
+          python ci_smoke.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sniplite-windows-x64
+          path: |
+            build/sniplite.exe
+            build/sniplite.com
+            build/sniplite_win_setup_amd64.exe
+          if-no-files-found: error
